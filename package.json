@@ -1,0 +1,42 @@
+{
+  "name": "sec-ops",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Sec-Ops Harness – lokale Desktop-App für Härtung und Incident Response",
+  "license": "MIT",
+  "main": "./out/main/index.js",
+  "scripts": {
+    "postinstall": "node node_modules/electron/install.js",
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "start": "electron-vite preview",
+    "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
+    "test:unit": "vitest run",
+    "test:e2e": "playwright test",
+    "verify": "bun run typecheck && bun run test:unit && bun run build && bun run test:e2e"
+  },
+  "dependencies": {
+    "@noble/hashes": "2.5.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "sql.js": "1.17.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0",
+    "@types/node": "26.6.12",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@types/sql.js": "1.16.1",
+    "@vitejs/plugin-react": "6.3.1",
+    "electron": "45.7.0",
+    "electron-vite": "6.0.0",
+    "typescript": "5.9.3",
+    "vite": "8.4.4",
+    "vitest": "5.1.2"
+  },
+  "trustedDependencies": [
+    "electron",
+    "esbuild"
+  ]
+}

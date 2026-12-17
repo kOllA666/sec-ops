@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 220" role="img" aria-label="sec-ops — Security Incident Response Harness">
+  <title>sec-ops</title>
+  <defs>
+    <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="55%" stop-color="#818cf8"/>
+      <stop offset="100%" stop-color="#e879f9"/>
+    </linearGradient>
+    <linearGradient id="shield" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#1b2a44"/>
+      <stop offset="100%" stop-color="#0d1524"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Hintergrund-Karte -->
+  <rect x="2" y="2" width="876" height="216" rx="28" fill="#0d1117" stroke="#2a3342" stroke-width="2"/>
+
+  <!-- Schild-Emblem -->
+  <g>
+    <path d="M116 22 L182 48 V106 C182 152 154 182 116 202 C78 182 50 152 50 106 V48 Z"
+          fill="url(#shield)" stroke="url(#grad)" stroke-width="5" stroke-linejoin="round"/>
+    <!-- innere Circuit-Linien -->
+    <path d="M82 92 H116 V124 H150" fill="none" stroke="#38bdf8" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>
+    <path d="M116 70 V92" stroke="#818cf8" stroke-width="4" stroke-linecap="round"/>
+    <path d="M116 124 V150" stroke="#e879f9" stroke-width="4" stroke-linecap="round"/>
+    <!-- Knoten -->
+    <circle cx="82" cy="92" r="8" fill="#0d1117" stroke="#38bdf8" stroke-width="4"/>
+    <circle cx="150" cy="124" r="8" fill="#0d1117" stroke="#e879f9" stroke-width="4"/>
+    <circle cx="116" cy="70" r="7" fill="url(#grad)"/>
+    <circle cx="116" cy="150" r="7" fill="url(#grad)"/>
+    <circle cx="116" cy="110" r="10" fill="url(#grad)"/>
+  </g>
+
+  <!-- Wortmarke -->
+  <text x="224" y="104" font-family="'Segoe UI', Arial, Helvetica, sans-serif" font-size="66" font-weight="700" letter-spacing="3" fill="#e6edf3">SEC<tspan fill="url(#grad)">–</tspan><tspan fill="url(#grad)">OPS</tspan></text>
+  <text x="228" y="148" font-family="'Segoe UI', Arial, Helvetica, sans-serif" font-size="19" font-weight="600" letter-spacing="5" fill="#8b98a9">SECURITY · INCIDENT RESPONSE · HARNESS</text>
+  <text x="228" y="180" font-family="'Segoe UI', Arial, Helvetica, sans-serif" font-size="16" letter-spacing="1" fill="#5b6b7f">Vorher härten — nachher aufbauen. Mensch + Agent, lokal.</text>
+</svg>

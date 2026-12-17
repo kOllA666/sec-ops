@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sec-Ops Harness — Fallbearbeitung (Prototyp)</title>
+<style>
+  :root{
+    --bg:#0d1117; --panel:#161b22; --panel2:#1c2330; --line:#2a3342; --text:#e6edf3; --muted:#8b98a9;
+    --green:#3fb950; --amber:#d29922; --red:#f85149; --blue:#58a6ff; --violet:#bc8cff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.45 system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text)}
+  header{display:flex;align-items:center;gap:16px;padding:10px 18px;background:var(--panel);border-bottom:1px solid var(--line)}
+  header .logo{font-weight:700;font-size:16px}
+  header .logo span{color:var(--red)}
+  .chip{display:inline-block;padding:2px 9px;border:1px solid var(--line);border-radius:999px;font-size:12px;color:var(--muted)}
+  .chip.ok{color:var(--green);border-color:var(--green)}
+  .chip.warn{color:var(--amber);border-color:var(--amber)}
+  .chip.bad{color:var(--red);border-color:var(--red)}
+  .grow{flex:1}
+  button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px 12px;cursor:pointer;font-size:13px}
+  button:hover{border-color:var(--blue)}
+  button.primary{background:#1f6feb;border-color:#1f6feb;color:#fff}
+  button.danger{border-color:var(--red);color:var(--red)}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  select{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px}
+  .toggle{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .toggle button{border:0;border-radius:0}
+  .toggle button.on{background:#1f6feb;color:#fff}
+  main{display:grid;grid-template-columns:250px 1fr 320px;gap:0;min-height:calc(100vh - 53px)}
+  aside{border-right:1px solid var(--line);padding:14px;background:#0f141c}
+  aside.right{border-right:0;border-left:1px solid var(--line)}
+  h3{margin:14px 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+  .phase{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;margin-bottom:6px;padding:9px 10px}
+  .phase.on{border-color:var(--blue);background:#16233b}
+  .phase small{color:var(--muted)}
+  .dot{width:9px;height:9px;border-radius:50%;background:#555;display:inline-block;margin-right:8px}
+  .dot.done{background:var(--green)} .dot.run{background:var(--amber)} .dot.bad{background:var(--red)} .dot.wait{background:#555}
+  section{padding:16px 20px;overflow:auto}
+  .casehead{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+  .casehead h2{margin:0 16px 0 0}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:13px 15px;margin-bottom:12px}
+  .card h4{margin:0 0 4px;font-size:14px}
+  .card .sub{color:var(--muted);font-size:12.5px;margin-bottom:8px}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .bar{height:8px;background:#222c3a;border-radius:99px;overflow:hidden;margin:8px 0}
+  .bar i{display:block;height:100%;background:var(--green);width:0;transition:width .4s}
+  .meter{display:flex;gap:3px;align-items:end;height:34px}
+  .meter i{flex:1;background:#2a6cb6;border-radius:2px 2px 0 0}
+  .meter i.hot{background:var(--red)} .meter i.gap{background:#3a2418;border:1px dashed var(--amber)}
+  .finding{border-left:3px solid var(--red);padding:6px 0 6px 12px;margin:8px 0}
+  .finding.amber{border-color:var(--amber)} .finding.green{border-color:var(--green)}
+  .finding b{font-size:13px}
+  .finding p{margin:3px 0;color:var(--muted);font-size:12.5px}
+  code,pre{font-family:ui-monospace,Consolas,monospace;font-size:12px}
+  pre{background:#0b0f16;border:1px solid var(--line);border-radius:8px;padding:10px;overflow:auto;max-height:150px}
+  .log{font-size:12px;color:var(--muted)}
+  .log div{padding:3px 0;border-bottom:1px dashed #222}
+  .log b{color:var(--text)}
+  .advisor{background:linear-gradient(180deg,#1a2130,#161b22);border:1px solid #31435f;border-radius:12px;padding:13px;margin-bottom:12px}
+  .advisor p{margin:6px 0;color:#c9d6e8;font-size:13px}
+  .kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:12.5px}
+  .kv dt{color:var(--muted)} .kv dd{margin:0}
+  .hidden{display:none!important}
+  footer{color:var(--muted);font-size:12px;padding:10px 18px;border-top:1px solid var(--line)}
+  @media(max-width:1100px){main{grid-template-columns:210px 1fr}.rightcol{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">SEC<span>·</span>OPS <span>Harness</span></div>
+  <span class="chip ok">🔒 DSGVO · lokal · Proxmox</span>
+  <span class="chip">Fall: <b style="color:var(--text)">SH-Zerspanung · Akira</b></span>
+  <div class="grow"></div>
+  <div class="toggle" id="modeToggle">
+    <button id="modeIR" class="on" onclick="setMode('ir')">Nachher · IR</button>
+    <button id="modeHard" onclick="setMode('hard')">Vorher · Härtung</button>
+  </div>
+  <select id="vmSel" onchange="renderVM()">
+    <option value="aida01">AIDA01 · ERP (Windows)</option>
+    <option value="dc01">DC01 · Domain Controller</option>
+    <option value="datev01">DATEV01 · DATEV (Windows)</option>
+    <option value="ex01">EX01 · Exchange (kritisch)</option>
+  </select>
+</header>
+
+<main>
+  <aside>
+    <h3>Phasen — Ablauf pro VM</h3>
+    <div id="phases"></div>
+    <h3>Profil des Kunden</h3>
+    <div class="log">
+      <div>M365 / Exchange Online <b>hybrid</b></div>
+      <div>Lokale Domain (AD) <b>sh-zerspanung.local</b></div>
+      <div>Hypervisor: <b>Proxmox (Pilot)</b>, VMware, Hyper-V</div>
+      <div>Backup: <b>vor Erstzugriff?</b> — Gate 0.1 offen</div>
+      <div>EDR/Logging: <b>Lücken ab 26.01.2026</b></div>
+    </div>
+    <h3>Beweis- / Ergebnisablage</h3>
+    <div class="log">
+      <div><code>C:\secops\cases\sh-zerspanung\</code></div>
+      <div>00_scope · 01_evidence · 02_analysis</div>
+      <div>03_findings · 04_report · 99_log</div>
+      <div>SHA-256 je Datei · <b>nur lokal</b></div>
+    </div>
+  </aside>
+
+  <section>
+    <div class="casehead">
+      <h2 id="vmTitle">AIDA01 — Offline-Prüfung</h2>
+      <span class="chip bad" id="vmSev">Befund: kritisch</span>
+      <span class="chip warn">Mount: Proxmox · read-only (Operator)</span>
+      <span class="chip">Kein Boot bis B5</span>
+    </div>
+
+    <div id="viewIR">
+      <div class="grid">
+        <div>
+          <div class="card">
+            <h4>Findings (aus <code>Auswertung_Gesamt.md</code>)</h4>
+            <div class="finding"><b>EX01: ProxyShell 10 Wochen erfolgreich</b><p>60 Treffer in 32 IIS-Logdateien, 26.06.–02.09.2026. Zweiter Eintrittsvektor neben SonicWall-Hypothese (G0.2).</p></div>
+            <div class="finding amber"><b>AIDA01: 205 Tage Security-Log-Lücke</b><p>26.01.–19.08.2026 — genau das Angriffsfenster. Ursache offen (Rotation / Audit aus / Leeren).</p></div>
+            <div class="finding"><b>Defender-Historie gelöscht (alle Systeme)</b><p>291 / 263 / 288 Ereignisse. DATEV01: Event 104 am 21.08.2026, 10:31 UTC direkt belegt.</p></div>
+            <div class="finding green"><b>SRUM: kein Akira-Werkzeug ausgeführt</b><p>Kein AnyDesk/Rclone/Mimikatz/PsExec in der Ausführungstimeline. Stattdessen TreeSizeFreePortable (Konto dnwsupport) auf dem DC.</p></div>
+          </div>
+
+          <div class="card">
+            <h4>Timeline — Angriffsfenster &amp; Log-Lücke</h4>
+            <div class="sub">Jede Säule = 1 Monat. Rot = Angriffsaktivität, gestrichelt = fehlende Security-Logs (AIDA01).</div>
+            <div class="meter" id="meter"></div>
+            <div class="row" style="margin-top:6px"><span class="chip bad">ProxyShell ab 26.06.</span><span class="chip warn">Security-Lücke 26.01.–19.08.</span><span class="chip">Event 104 · 21.08.</span></div>
+          </div>
+
+          <div class="card">
+            <h4>Abdeckung — was „keine Funde“ wert ist</h4>
+            <div class="sub">B2: nicht gescannte Dateien (MAX_PATH / ACL) müssen im Bericht stehen, sonst ist „sauber“ nichts wert.</div>
+            <div class="row"><span class="chip warn">⚠ EX01 nur YARA — keine Timeline</span><span class="chip">DC01 ohne Persistenz-Hives</span></div>
+          </div>
+        </div>
+
+        <div id="stepsCol"></div>
+      </div>
+    </div>
+
+    <div id="viewHard" class="hidden">
+      <div class="card">
+        <h4>Vorher-Check — derselbe Fall, derselbe Kunde, vor dem nächsten Angriff</h4>
+        <div class="sub">Jeder Punkt ist eine separate Aufgabe mit Advisor-Modellfreigabe. Ergebnis landet im selben Fallordner (DSGVO-konform lokal).</div>
+        <div id="hardSteps"></div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="right rightcol">
+    <div class="advisor">
+      <h3 style="margin-top:0;color:var(--violet)">Advisor — plant &amp; prüft</h3>
+      <p>Ich zerlege die Aufgabe, schlage je Teilaufgabe ein Modell vor (klein/günstig → stark) und starte <b>nichts</b> ohne dein Ja. Destruktives (Isolieren, Blocken, Beenden) immer mit menschlicher Freigabe.</p>
+      <dl class="kv">
+        <dt>Plant</dt><dd>dieses Modell (stärkstes)</dd>
+        <dt>Baut</dt><dd>Subagent nach Freigabe</dd>
+        <dt>Prüft</dt><dd>ich — Diff, Tests, Hashes</dd>
+      </dl>
+    </div>
+
+    <h3>Modellfreigabe</h3>
+    <div id="approval" class="card"></div>
+
+    <h3>Aktivität / Audit-Log</h3>
+    <div class="log" id="log"></div>
+
+    <h3>1-Klick-Rohbefehl (zum Prüfen)</h3>
+    <pre id="cmdPre">.\yara64.exe -C -r -m -z 104857600 `
+  "$Tools\signature-base.yarc" $Mount</pre>
+  </aside>
+</main>
+
+<footer>Prototyp — Daten sind Mock aus dem echten Akira-Fall (AIDA01/DC01/DATEV01/EX01). Keine Verbindung zu Produktivsystemen. Scan nur gegen offline gemountete Images, nie gegen Live-VMs.</footer>
+
+<script>
+const $=s=>document.querySelector(s);
+const phases=[
+ {id:'scope',n:'0 · Scope & Freigabe',s:'Gate 0'},
+ {id:'prep',n:'A · Vorbereitung',s:'A0–A3'},
+ {id:'detect',n:'B1–B4 · Erkennung',s:'YARA · Loki · THOR'},
+ {id:'persist',n:'B5 · Persistenz offline',s:'Hives · Autoruns'},
+ {id:'logs',n:'B6 · Event-Logs',s:'Chainsaw · Sigma'},
+ {id:'hunt',n:'B7 · Suchliste',s:'Akira-IOC'},
+ {id:'hash',n:'B8–B9 · Hashes & Abbau',s:'Beweiskette'},
+ {id:'report',n:'Bericht & Freigabe',s:'Gate 0.1'},
+];
+let curPhase='detect';
+const dots={detect:'run',persist:'run',logs:'done',hash:'wait',report:'bad'};
+
+function renderPhases(){
+  $('#phases').innerHTML=phases.map(p=>`
+    <button class="phase ${p.id===curPhase?'on':''}" onclick="curPhase='${p.id}';renderPhases();renderSteps()">
+      <span><span class="dot ${dots[p.id]||'wait'}"></span>${p.n}</span><small>${p.s}</small>
+    </button>`).join('');
+}
+
+const steps={
+ detect:[
+  {id:'B1',t:'YARA — vollständiger Regelsatz (747 Regeln)',d:'-m für Metadaten/Score, -z 100 MB, stderr getrennt (B2)',tool:'yara64.exe',model:'S · klein (Haiku-Klasse)',alt:'M · mittel, falls Regeln angepasst werden',state:'wait'},
+  {id:'B3',t:'Loki — signature-base Pflicht',d:'A3 zuerst! Ohne Regeln meldet Loki „keine Funde“ (stiller Ausfall)',tool:'loki.exe --intense --noprocscan',model:'S · klein',alt:'— deterministisch, kein LLM nötig',state:'todo'},
+  {id:'B4',t:'THOR Lite — Pfadparameter zwingend',d:'Ohne -p scannt THOR die Workstation statt des Images (K1)',tool:'thor64-lite.exe -p $Mount --quick --soft',model:'S · klein',alt:'M · mittel',state:'todo'},
+ ],
+ persist:[
+  {id:'B5a',t:'Persistenz offline — Hive-Kopien (Regelweg)',d:'SOFTWARE/SYSTEM + .LOG1/.LOG2 kopieren, auswerten, reg unload Pflicht',tool:'reg load / regipy (Parser)',model:'M · mittel',alt:'L · stark bei inkonsistenter Hive',state:'wait'},
+  {id:'B5b',t:'autorunsc -z — nur bei schreibbarem Mount',d:'Auf read-only Mount: Fehler 19. Variante B dokumentieren',tool:'autorunsc.exe -z',model:'S · klein',alt:'—',state:'todo'},
+ ],
+ logs:[
+  {id:'B6',t:'Chainsaw hunt + gaps + shimcache + srum',d:'Sigma (3144 Regeln), RecordID-Lücken, Ausführungstimeline, Exfil-Mengen',tool:'chainsaw.exe',model:'M · mittel',alt:'L · stark für Korrelation',state:'done'},
+ ],
+ hash:[
+  {id:'B8',t:'Hashes & Protokoll',d:'Hashliste ohne sich selbst; Hives vorher entladen (OFF_* / autoruns.*)',tool:'Get-FileHash SHA256',model:'S · klein',alt:'—',state:'todo'},
+  {id:'B9',t:'Abbau — Quell-Hash vergleichen',d:'govc -keep! Ohne -keep löscht govc die VMDK',tool:'govc device.remove -keep',model:'S · klein',alt:'—',state:'todo'},
+ ],
+ scope:[
+  {id:'G0',t:'Gate 0 — Scope schriftlich, Backup vor Erstzugriff?',d:'Erstzugriff lag im Juni (ProxyShell) → Backups ab da verdächtig. Ohne diese Klärung keine Freigabe.',tool:'Advisor-Plan + deine Freigabe',model:'L · dieses Modell',alt:'— Planung bleibt hier',state:'bad'},
+ ],
+ prep:[
+  {id:'A0',t:'Scan-VM härten (einmalig)',d:'san policy=offlineall, automount disable, NOAUTORUN 255',tool:'diskpart / PowerShell',model:'S · klein',alt:'—',state:'done'},
+  {id:'A1',t:'Mount verifizieren — independent_nonpersistent',d:'govc device.info MUSS independent_nonpersistent zeigen, sonst schreibt Windows in die Quelle',tool:'govc + diskpart readonly',model:'M · mittel',alt:'L · stark',state:'wait'},
+  {id:'A2',t:'YARA-Kompilat bauen (~15 MB, 747 Dateien)',d:'5 Dummy-Variablen einbacken; Hash ins Protokoll',tool:'yarac64.exe',model:'S · klein',alt:'—',state:'done'},
+  {id:'A3',t:'Loki signaturfähig machen',d:'signature-base nach Loki_exe/loki/ kopieren, Test-Path = True',tool:'Copy-Item',model:'S · klein',alt:'—',state:'todo'},
+ ],
+ hunt:[
+  {id:'B7',t:'Akira-Suchliste',d:'sigcheck (Treiber/BYOVD), streams (ADS, NIE -d!), Chainsaw-Suche --match-any',tool:'sigcheck · streams · chainsaw search',model:'M · mittel',alt:'L · stark',state:'wait'},
+ ],
+ report:[
+  {id:'R',t:'Bericht + Freigabedokumentation',d:'Abdeckung, Varianten (A/B), Log-Lücken und offene Punkte gehören in den Bericht — nicht in eine Fußnote',tool:'Markdown → PDF (Convert-MdToPdf.ps1)',model:'M · mittel (Report-Entwurf)',alt:'L · Advisor prüft nur',state:'bad'},
+ ],
+ hard:[
+  {id:'H1',t:'M365/Exchange härten: ProxyShell-Pfad schließen',d:'IIS-Logs, Exchange-Updates, Hybrid-Trust, Conditional Access',tool:'Microsoft Graph (read-only) + Checklisten',model:'M · mittel',alt:'L · stark',state:'todo'},
+  {id:'H2',t:'AD-Härtung: krbtgt, DCSync, ADCS (19 Checks)',d:'Runbook_DC-Backup-Freigabe: dsamain offline, USN-Rollback, Doppelreset-Reihenfolge',tool:'dsamain / ntds.dit (offline)',model:'L · stark',alt:'—',state:'todo'},
+  {id:'H3',t:'Proxmox/VMware/Hyper-V: Backup ≠ sauber',d:'Backup-Stand vor Erstzugriff belegen, sonst nur gescannte Wiederherstellung freigeben',tool:'Proxmox API (read-only) + govc',model:'M · mittel',alt:'L · stark',state:'warn'},
+  {id:'H4',t:'Logging & Detection dauerhaft',d:'Audit-Policy, Log-Rotation klären, Sigma/Chainsaw als Dauerbetrieb, YARA-Regelstand aktuell halten',tool:'Chainsaw · Sigma · YARA',model:'S · klein (Regeln)',alt:'M · mittel (Tuning)',state:'todo'},
+ ]
+};
+
+let selected=null;
+function renderSteps(){
+  const list=(curPhase==='hard')?steps.hard:(steps[curPhase]||[]);
+  const host=$('#viewHard').classList.contains('hidden')?'':''; // noop
+  const target = (curPhase==='hard') ? $('#hardSteps') : $('#stepsCol');
+  if(curPhase==='hard'){ target.innerHTML=list.map(stepCard).join(''); }
+  else { target.innerHTML = `<div class="sub" style="margin-bottom:8px">Phase: <b style="color:var(--text)">${phases.find(p=>p.id===curPhase)?.n||''}</b> — Schritt anklicken für Modellfreigabe</div>` + list.map(stepCard).join(''); }
+  if(selected) renderApproval(selected); else $('#approval').innerHTML='<span style="color:var(--muted)">Keinen Schritt gewählt. Klicke eine Karte links — ich schlage Modelle vor.</span>';
+}
+function stepCard(s){
+  const badge={done:'<span class="chip ok">fertig</span>',wait:'<span class="chip warn">wartet auf Freigabe</span>',todo:'<span class="chip">offen</span>',bad:'<span class="chip bad">blockiert / kritisch</span>'}[s.state]||'';
+  return `<div class="card" style="cursor:pointer" onclick="selectStep('${s.id}')">
+    <h4>${s.id} · ${s.t} ${badge}</h4>
+    <div class="sub">${s.d}</div>
+    <code>${s.tool}</code>
+    <div class="row" style="margin-top:8px"><span class="chip">Vorschlag: ${s.model}</span></div>
+    <div class="bar"><i id="bar-${s.id}"></i></div>
+    <div class="row"><button onclick="event.stopPropagation();selectStep('${s.id}')">Modell wählen</button>
+    <button onclick="event.stopPropagation();runStep('${s.id}')" id="run-${s.id}" disabled>Starten (nach Freigabe)</button></div>
+  </div>`;
+}
+function findStep(id){ for(const k in steps){ const f=steps[k].find(s=>s.id===id); if(f) return f; } }
+function selectStep(id){
+  selected=findStep(id); if(!selected) return;
+  $('#cmdPre').textContent=selected.tool;
+  renderApproval(selected);
+}
+function renderApproval(s){
+  $('#approval').innerHTML=`
+    <b>${s.id} — ${s.t}</b>
+    <dl class="kv" style="margin:8px 0">
+      <dt>Vorschlag</dt><dd>${s.model}</dd>
+      <dt>Alternative</dt><dd>${s.alt}</dd>
+      <dt>Prüfung</dt><dd>Advisor: Exit-Code, Logzeilen, Hashliste, Abdeckung (B2)</dd>
+    </dl>
+    <div class="row">
+      <button class="primary" onclick="approve('${s.id}')">Freigeben</button>
+      <button onclick="approve('${s.id}',true)">Günstigeres Modell</button>
+      <button onclick="approve('${s.id}',false,true)">Stärkeres Modell</button>
+      <button class="danger" onclick="logAct('<b>Abgelehnt</b> ${s.id} — nichts gestartet')">Ablehnen</button>
+    </div>
+    <p style="color:var(--muted);font-size:12px;margin:8px 0 0">Ohne Freigabe wird kein Subagent gestartet. Destruktives nie automatisch.</p>`;
+}
+function approve(id,cheap,strong){
+  const s=findStep(id); const btn=document.getElementById('run-'+id);
+  if(btn) btn.disabled=false;
+  logAct(`<b>Freigabe</b> ${id} · ${strong?'stärkeres':cheap?'kleineres':'vorgeschlagenes'} Modell — Start möglich`);
+}
+function runStep(id){
+  const bar=document.getElementById('bar-'+id); let p=0;
+  logAct(`<b>Start</b> ${id} läuft (Subagent, Modell nach Freigabe)`);
+  const iv=setInterval(()=>{ p+=20; if(bar) bar.style.width=p+'%';
+    if(p>=100){ clearInterval(iv); const s=findStep(id); if(s) s.state='done';
+      logAct(`<b>Fertig</b> ${id} — Ergebnis im Fallordner, Hash geprüft. Advisor prüft jetzt.`);
+      renderSteps(); }
+  },260);
+}
+function logAct(html){ const l=$('#log'); const d=document.createElement('div'); d.innerHTML=`<span style="color:var(--muted)">${new Date().toLocaleTimeString('de-DE')}</span> · ${html}`; l.prepend(d); }
+
+const vmInfo={
+ aida01:{t:'AIDA01 — ERP-Server (Windows)',sev:'Befund: kritisch',cls:'bad',n:iota(12,0)},
+ dc01:{t:'DC01 — Domain Controller',sev:'Befund: hoch',cls:'warn',n:iota(12,0)},
+ datev01:{t:'DATEV01 — DATEV-Server (Windows)',sev:'Befund: hoch (Log geleert, belegt)',cls:'bad',n:iota(12,0)},
+ ex01:{t:'EX01 — Exchange (nur YARA geprüft)',sev:'Befund: kritisch · Abdeckung lückenhaft',cls:'bad',n:iota(12,0)},
+};
+function iota(n){ return Array.from({length:n},(_,i)=>i); }
+function renderVM(){
+  const v=vmInfo[$('#vmSel').value]; $('#vmTitle').textContent=v.t;
+  const c=$('#vmSev'); c.textContent=v.sev; c.className='chip '+v.cls;
+  logAct(`VM gewechselt: <b>${$('#vmSel').selectedOptions[0].text}</b>`);
+}
+function setMode(m){
+  const ir=m==='ir';
+  $('#modeIR').classList.toggle('on',ir); $('#modeHard').classList.toggle('on',!ir);
+  $('#viewIR').classList.toggle('hidden',!ir); $('#viewHard').classList.toggle('hidden',ir);
+  if(!ir){ curPhase='hard'; } else { curPhase='detect'; }
+  renderPhases(); renderSteps();
+  logAct(ir?'Modus: <b>Nachher · IR</b>_prüfen':'Modus: <b>Vorher · Härtung</b>');
+}
+// Timeline-Balken (12 Monate, rot/gap)
+(function(){
+  const heights=[8,10,9,11,10,9,55,62,58,60,57,90];
+  $('#meter').innerHTML=heights.map((h,i)=>{
+    const gap=(i>=1&&i<=7); // Security-Lücke Jan–Aug
+    const hot=(i>=6);
+    return `<i class="${hot?'hot':''} ${gap&&!hot?'gap':''}" style="height:${h}%"></i>`;
+  }).join('');
+})();
+
+renderPhases(); renderSteps();
+logAct('<b>Fall geladen</b> SH-Zerspanung · Akira · 4 Systeme · nur lokal');
+logAct('<b>Advisor</b> wartet auf deine Modellfreigabe für B1/B4');
+</script>
+</body>
+</html>
